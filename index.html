@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Yearly PNL</title>
+<style>
+:root{--bg:#090b0d;--panel:#111417;--panel2:#171b1f;--line:#2b3036;--text:#f4f6f8;--muted:#8f9aa5;--green:#35c58a;--red:#ff6868;--yellow:#f4c95d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif;font-size:13px}button,input{font:inherit;color:inherit}
+.positive{color:var(--green)}.negative{color:var(--red)}.warning{color:var(--yellow)}
+header{position:sticky;top:0;z-index:10;min-height:64px;padding:12px 18px;background:#0d1012;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:18px;font-weight:900}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btn{min-height:36px;border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:0 13px;cursor:pointer;white-space:nowrap}.btn.primary{background:var(--green);border-color:var(--green);color:#07140f;font-weight:900}.btn.danger{color:#ffaaaa;border-color:#76373b}.btn.active{border-color:var(--green);color:var(--green)}.btn.confirming{background:#5a1519;border-color:#ff6868;color:#fff;font-weight:900}.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+main{padding:14px;max-width:1600px;margin:auto}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}.metric,.panel,.planner{background:var(--panel);border:1px solid #171b1f;border-radius:8px}.metric{padding:14px 16px;min-height:92px}.label{color:var(--muted);font-size:11px;margin-bottom:10px}.value{font-size:21px;font-weight:900}.sub{color:var(--muted);font-size:11px;margin-top:7px}
+.yearbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.yearnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.year-title{font-size:18px;font-weight:900}.summary{font-size:11px;color:var(--muted)}.summary strong{color:var(--green);background:#123729;border-radius:18px;padding:4px 8px;margin-left:5px}
+.portfolio-plan{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr)) repeat(3,minmax(140px,1fr));gap:8px;margin-bottom:12px}.plan-input,.plan-output{background:var(--panel);border:1px solid #171b1f;border-radius:8px;padding:10px}.plan-input label,.plan-output span{display:block;color:var(--muted);font-size:10px;font-weight:850;text-transform:uppercase;margin-bottom:6px}.plan-input input{width:100%;height:34px;border:1px solid var(--line);border-radius:6px;background:#101417;padding:0 10px;font-weight:850}.plan-output strong{font-size:18px;font-weight:950}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px}.planner{padding:14px;overflow:hidden}.planner-title{display:flex;align-items:center;justify-content:center;gap:64px;flex-wrap:nowrap;white-space:nowrap;text-align:center;line-height:1;margin:2px 0 34px}.planner-title-line,.planner-open-line{display:flex;align-items:center;justify-content:center;gap:14px;font-size:clamp(20px,2.45vw,36px);font-weight:900;letter-spacing:clamp(2px,.42vw,6px)}.planner-title-pnl{display:inline-flex;align-items:center;letter-spacing:0;font-size:clamp(16px,1.75vw,26px);font-weight:900;line-height:1}.planner-grid{width:100%;min-width:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;border:0}.planner-grid.compact{grid-template-columns:repeat(12,minmax(0,1fr));align-items:start;gap:8px;border:0}.compact-month{min-width:0;min-height:100%}.compact-month .month{border:0;border-bottom:1px solid rgba(174,182,189,.18);background:transparent}.compact-month .cell{min-height:70px;border:0;border-radius:6px;margin-top:7px}.compact-month .cell:nth-child(even){background:#101417}.month,.cell{border:0;min-width:0}.month{text-align:center;font-size:12px;font-weight:850;padding:6px 2px;background:#14181c;text-transform:uppercase;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.month-pnl{font-size:clamp(11px,0.82vw,14px);font-weight:950;line-height:1}.month-name{font-size:clamp(9px,0.72vw,12px);font-weight:850;color:#dce3e8;letter-spacing:0}.cell{min-height:50px;padding:4px;background:#101417;position:relative;cursor:pointer}.cell:nth-child(even){background:#15191d}.cell.invalid{background:transparent;color:#3f464d;cursor:default}.date{position:absolute;left:5px;top:4px;font-size:9px;color:#aeb6bd}.dow{position:absolute;right:5px;top:4px;font-size:9px;color:#aeb6bd}.cell-body{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:8px}.pnl{font-size:clamp(10px,1vw,15px);font-weight:950}.ticker{font-size:clamp(8px,.8vw,11px);font-weight:900;color:#fff;margin-top:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.has-profit{box-shadow:0 0 0 1px rgba(53,197,138,.28)}.has-loss{box-shadow:0 0 0 1px rgba(255,104,104,.28)}
+.side{position:sticky;top:78px;display:flex;flex-direction:column;gap:12px}.panel{overflow:hidden}.panel-head{min-height:48px;padding:11px 13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.panel-body{padding:10px;max-height:430px;overflow:auto}.trade-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tool-btn{min-height:28px;border:1px solid var(--line);background:#101417;color:#c4ccd3;border-radius:6px;padding:0 8px;font-size:10px;font-weight:850;cursor:pointer}.tool-btn.active{border-color:var(--green);color:var(--green);background:#0c2018}.mini-del{min-width:26px;height:24px;border:1px solid #76373b;background:#211114;color:#ffaaaa;border-radius:5px;font-weight:900;cursor:pointer}.mini-del:hover{background:#3a1519;color:#fff}.mini-edit{height:24px;border:1px solid var(--line);background:#101417;color:#c4ccd3;border-radius:5px;padding:0 7px;font-size:10px;font-weight:850;cursor:pointer}.mini-edit:hover{border-color:var(--green);color:var(--green)}.click-row{cursor:pointer}.click-row:hover{background:#171d20}.editable-cell{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}.field{display:grid;gap:6px;margin:14px 0}.field label{color:#aeb6bd;font-size:11px;font-weight:850;text-transform:uppercase}.field input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;background:#101417;padding:0 12px;font-size:18px;font-weight:850}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:right}th:first-child,td:first-child{text-align:left}th{color:#aeb6bd;font-size:10px;font-weight:800;background:#111519}.stamp{display:block;color:var(--muted);font-size:10px;margin-top:2px}.empty{padding:34px 12px;text-align:center;color:var(--muted)}
+.modal-bg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal-bg.show{display:flex}.modal{width:min(1000px,100%);background:#15191d;border:1px solid #3a424a;border-radius:8px;padding:18px;max-height:90vh;overflow:auto;box-shadow:0 25px 80px #000}.modal h2{margin:0 0 8px}.modal p{color:var(--muted);margin:0 0 14px}.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.pill{border:1px solid var(--line);border-radius:999px;background:#101417;color:#c4ccd3;padding:5px 9px;font-size:11px}.preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.stat{background:#101417;border:1px solid var(--line);border-radius:8px;padding:12px}.stat span{display:block;color:var(--muted);font-size:10px}.stat strong{font-size:18px}.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.chart-tabs{display:flex;gap:6px;flex-wrap:wrap}.chart-wrap{height:420px;background:#101417;border:1px solid var(--line);border-radius:8px;padding:10px}.chart-wrap canvas{width:100%;height:100%;display:block}.chart-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.chart-note{color:var(--muted);font-size:11px}
+@media(max-width:1300px){.layout{grid-template-columns:1fr}.side{position:static}.portfolio-plan{grid-template-columns:repeat(3,1fr)}}@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:720px){.metrics{grid-template-columns:1fr}.portfolio-plan{grid-template-columns:1fr}.planner{padding:10px}.planner-grid,.planner-grid.compact{gap:3px}.planner-title{font-size:25px;letter-spacing:6px}.preview{grid-template-columns:1fr}}
+
+.monthly-stack{display:none;grid-template-columns:minmax(760px,1fr) 390px;gap:12px;align-items:start}
+.months{display:flex;flex-direction:column;gap:12px}
+.month-card{background:var(--panel);border:1px solid #171b1f;border-radius:8px;overflow:hidden;scroll-margin-top:88px}
+.month-head{min-height:54px;padding:9px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.month-cal{padding:9px}
+.weekdays,.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.weekday{border:1px solid var(--line);border-radius:6px;text-align:center;padding:7px;color:#c2cad1;font-size:11px;font-weight:750}
+.month-day{position:relative;min-height:88px;border:1px solid var(--line);border-radius:4px;background:#171a1d;padding:8px;cursor:pointer}
+.month-day.outside{opacity:.28;background:#0f1113}
+.month-day.profit{background:#0b3427;border-color:#2caa78}
+.month-day.loss{background:#3e171a;border-color:#c94b52}
+.month-day-body{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Trade Ledger</div>
+  <div class="actions">
+    <button class="btn file">Import CSV<input id="csvInput" type="file" accept=".csv,text/csv"></button>
+    <button class="btn" id="stackedBtn">Monthly Stack</button>
+    <button class="btn active" id="plannerBtn">Yearly PNL</button>
+    <button class="btn" id="lifetimeBtn">Lifetime Chart</button>
+    <button class="btn primary" id="refresh">Fetch live prices</button>
+    <button class="btn danger" id="clearAll">Remove all trades</button>
+    </div>
+</header>
+
+<main>
+  <div class="yearbar">
+    <div class="yearnav"><button class="btn" id="prevYear">‹ Year</button><div class="year-title" id="yearTitle"></div><button class="btn" id="nextYear">Year ›</button><button class="btn" id="activeDaysBtn">Active days only</button></div>
+    <div class="summary">Year realized PNL <strong id="yearPnl">$0</strong></div>
+  </div>
+
+  <section class="portfolio-plan">
+    <div class="plan-input"><label for="balanceInput">Current Balance</label><input id="balanceInput" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="plan-input"><label for="goalInput">Goal</label><input id="goalInput" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="plan-input"><label for="depositInput">Planned Deposits</label><input id="depositInput" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="plan-output"><span>Current Balance</span><strong id="planCurrent">$0</strong></div>
+    <div class="plan-output"><span>With Deposits + Open PNL</span><strong id="planProjected">$0</strong></div>
+    <div class="plan-output"><span>Delta To Goal</span><strong id="planDelta">$0</strong></div>
+  </section>
+
+  <section class="layout">
+    <section class="planner">
+      <div class="planner-title">
+        <div class="planner-title-line">YEARLY PNL <span id="plannerTitlePnl" class="planner-title-pnl">$0</span></div>
+        <div class="planner-open-line">OPEN POSITIONS <span id="plannerOpenPnl" class="planner-title-pnl positive">($0)</span></div>
+      </div>
+      <div class="planner-grid" id="plannerGrid"></div>
+    </section>
+
+    <aside class="side">
+      <div class="panel"><div class="panel-head"><strong>Open Positions</strong><span class="summary">Current</span></div><div class="panel-body" id="positions"></div></div>
+      <div class="panel"><div class="panel-head"><strong>Trades</strong><span class="summary">Latest</span></div><div class="panel-body" id="trades"></div></div>
+    </aside>
+  </section>
+
+  <section class="monthly-stack" id="stackedView">
+    <div class="months" id="months"></div>
+    <aside class="side">
+      <div class="panel"><div class="panel-head"><strong>Open Positions</strong><span class="summary">Current</span></div><div class="panel-body" id="positionsStack"></div></div>
+      <div class="panel"><div class="panel-head"><strong>Trades</strong><span class="summary">Latest</span></div><div class="panel-body" id="tradesStack"></div></div>
+    </aside>
+  </section>
+
+</main>
+
+<div class="modal-bg" id="importModal">
+  <div class="modal">
+    <h2>CSV import preview</h2>
+    <p>No popup alert now. Review the parsed Fidelity rows. Import replaces the current trade set so closed positions do not stay open.</p>
+    <div class="pills" id="importSummary"></div>
+    <div id="importRows"></div>
+    <div style="text-align:right;margin-top:14px"><button class="btn" id="cancelImport">Cancel</button> <button class="btn primary" id="confirmImport">Replace with import</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="dayModal">
+  <div class="modal">
+    <h2 id="dayTitle">Day preview</h2>
+    <div class="preview">
+      <div class="stat"><span>Open cost</span><strong id="dayOpen">$0</strong></div>
+      <div class="stat"><span>Close value</span><strong id="dayClose">$0</strong></div>
+      <div class="stat"><span>Net</span><strong id="dayNet">$0</strong></div>
+    </div>
+    <div id="dayRows"></div>
+    <div style="text-align:right;margin-top:14px"><button class="btn" id="closeDay">Close</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="priceModal">
+  <div class="modal" style="width:min(430px,100%)">
+    <h2 id="priceTitle">Edit position values</h2>
+    <p id="priceMeta">Update the avg cost and live mark used for open PNL.</p>
+    <div class="field">
+      <label for="avgCostInput">Average cost</label>
+      <input id="avgCostInput" type="number" min="0" step="0.01" placeholder="0.00">
+    </div>
+    <div class="field">
+      <label for="priceInput">Current price</label>
+      <input id="priceInput" type="number" min="0" step="0.01" placeholder="0.00">
+    </div>
+    <div style="text-align:right;margin-top:14px"><button class="btn" id="cancelPrice">Cancel</button> <button class="btn primary" id="savePrice">Save values</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="lifetimeModal">
+  <div class="modal" style="width:min(1180px,100%)">
+    <div class="chart-head">
+      <div>
+        <h2>Lifetime PNL</h2>
+        <p id="lifetimeSubtitle">Closed trade performance over time.</p>
+      </div>
+      <div class="chart-tabs">
+        <button class="tool-btn active" data-chart-mode="year">Years</button>
+        <button class="tool-btn" data-chart-mode="month">Months</button>
+        <button class="tool-btn" data-chart-mode="day">Days</button>
+      </div>
+    </div>
+    <div class="chart-stats">
+      <div class="stat"><span>Total PNL</span><strong id="lifeTotal">$0</strong></div>
+      <div class="stat"><span>Best Period</span><strong id="lifeBest">$0</strong></div>
+      <div class="stat"><span>Worst Period</span><strong id="lifeWorst">$0</strong></div>
+      <div class="stat"><span>Closed Trades</span><strong id="lifeCount">0</strong></div>
+    </div>
+    <div class="chart-wrap"><canvas id="lifetimeCanvas"></canvas></div>
+    <div class="chart-note" id="lifetimeNote"></div>
+    <div style="text-align:right;margin-top:14px"><button class="btn" id="closeLifetime">Close</button></div>
+  </div>
+</div>
+
+<script>
+const demoTrades=[
+  {date:"2026-05-04",symbol:"PURR",status:"closed",pnl:1137.36,openCost:5342.50,closeValue:6479.86,setup:"Fidelity stock closed"},
+  {date:"2026-06-12",symbol:"AAPL",status:"open",pnl:0,shares:100,avgCost:299.6069,mark:null,timestamp:"2026-06-12T16:00",setup:"Assigned PUT became stock position"},
+  {date:"2026-06-12",symbol:"ORCL",status:"open",pnl:0,shares:100,avgCost:179.9299,mark:null,timestamp:"2026-06-12T16:00",setup:"Fidelity open stock"}
+];
+let trades=JSON.parse(localStorage.getItem("yearly-pnl-upload-fixed")||"null")||demoTrades;
+let portfolioPlan=JSON.parse(localStorage.getItem("trade-portfolio-plan")||"null")||{balance:"",goal:"",deposits:""};
+let draft=[],year=2026,activeDaysOnly=false,tradeFilter="all",tradeSort="date",chartMode="year",clearAllPending=false,clearAllTimer=null;
+let editingSymbol="";
+const $=id=>document.getElementById(id);
+const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value};
+const save=()=>localStorage.setItem("yearly-pnl-upload-fixed",JSON.stringify(trades));
+const savePlan=()=>localStorage.setItem("trade-portfolio-plan",JSON.stringify(portfolioPlan));
+const money=n=>`${n<0?"-":""}$${Math.abs(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:Math.abs(Number(n)||0)%1?2:0,maximumFractionDigits:2})}`;
+const round2=n=>Math.round((Number(n)||0)*100)/100;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const norm=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const isClosed=t=>t.status==="closed", isOpen=t=>t.status==="open";
+const esc=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]));
+const jsStr=v=>String(v??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+trades=trades.map((t,i)=>t.id?t:{id:Date.now()+i,...t});
+save();
+
+function parseCSV(text){let rows=[],row=[],cell="",q=false;for(let i=0;i<text.length;i++){let c=text[i],n=text[i+1];if(c=='"'&&q&&n=='"'){cell+='"';i++}else if(c=='"')q=!q;else if(c==","&&!q){row.push(cell);cell=""}else if((c=="\n"||c=="\r")&&!q){if(c=="\r"&&n=="\n")i++;row.push(cell);if(row.some(x=>String(x).trim()))rows.push(row);row=[];cell=""}else cell+=c}row.push(cell);if(row.some(x=>String(x).trim()))rows.push(row);return rows}
+function col(h,names){let clean=h.map(norm);for(let n of names.map(norm)){let i=clean.indexOf(n);if(i>=0)return i}return-1}
+function num(v){let s=String(v??"").trim();if(!s)return NaN;let n=Number(s.replace(/\((.*)\)/,"-$1").replace(/[$,%\s,]/g,""));return Number.isFinite(n)?n:NaN}
+function date(v){let s=String(v??"").trim();if(!s)return"";let d=new Date(s);if(!Number.isNaN(d))return iso(d);return""}
+function stamp(d){return d?`${d}T16:00`:""}
+function root(sym,desc){let m=String(desc||"").match(/\(([A-Z]{1,6})\)/);if(m)return m[1];m=String(sym||"").match(/-?([A-Z]{1,6})\d{6}[CP]/);return m?m[1]:String(sym||"TRADE").replace(/^-+/,"").trim()}
+function optionKey(sym,desc){let s=String(sym||"").trim().replace(/\s+/g,"");return s?s.replace(/^-+/,""):String(desc||"").trim()}
+function isOption(t){let s=String(t.symbol||"").trim().replace(/\s+/g,"");return /^-?[A-Z]{1,6}\d{6}[CP]\d+(\.\d+)?$/.test(s)||/^(CALL|PUT)\s*\([A-Z]{1,6}\)/i.test(String(t.desc||""))}
+function optionType(sym,desc){let text=`${sym||""} ${desc||""}`.toUpperCase();return text.includes("PUT")||/[0-9]P[0-9]/.test(text)?"PUT":"CALL"}
+
+function fidelityImport(rows,hi){
+  let h=rows[hi],c={d:col(h,["Run Date"]),a:col(h,["Action"]),s:col(h,["Symbol"]),de:col(h,["Description"]),p:col(h,["Price ($)"]),q:col(h,["Quantity"]),am:col(h,["Amount ($)"])};
+  let tx=rows.slice(hi+1).map((r,i)=>({i,date:date(r[c.d]),action:String(r[c.a]||""),symbol:String(r[c.s]||"").trim(),desc:String(r[c.de]||""),price:num(r[c.p]),qty:num(r[c.q]),amount:num(r[c.am])}))
+    .filter(t=>t.date&&t.action&&!/MONEY LINE|EFT|CONTRIBUTION|TRANSFER|DIVIDEND|INTEREST|REINVESTMENT|MONEY MARKET/i.test(t.action))
+    .sort((a,b)=>a.date.localeCompare(b.date)||a.i-b.i);
+
+  let lots={}, optionCredits={}, optionLots={}, pendingPremium={}, out=[];
+  const addPremium=(s,a)=>pendingPremium[s]=(pendingPremium[s]||0)+a;
+  const takePremium=s=>{let p=pendingPremium[s]||0;pendingPremium[s]=0;return p};
+  const addLot=(s,q,c,d)=>{(lots[s]??=[]).push({qty:q,cost:c,date:d})};
+  const closeStock=(s,q,proceeds,d,action)=>{
+    let arr=lots[s]||[],need=q,cost=0,matched=0;
+    while(need>0&&arr.length){let l=arr[0],x=Math.min(need,l.qty),r=x/l.qty;cost+=l.cost*r;l.cost-=l.cost*r;l.qty-=x;need-=x;matched+=x;if(l.qty<=.000001)arr.shift()}
+    let premium=takePremium(s),closeValue=proceeds+premium,pnl=closeValue-cost;
+    if(matched)out.push({date:d,symbol:s,status:"closed",pnl,openCost:cost,closeValue,setup:/ASSIGNED CALLS/i.test(action)?"Assigned CALL stock closed":"Fidelity stock closed",notes:`Matched ${matched} shares`});
+  };
+
+  tx.forEach(t=>{
+    let a=t.action.toUpperCase(),sym=root(t.symbol,t.desc),amt=Number.isFinite(t.amount)?t.amount:0,qty=Number.isFinite(t.qty)?Math.abs(t.qty):0,key=optionKey(t.symbol,t.desc);
+    if(isOption(t)&&/SOLD OPENING TRANSACTION/.test(a)){optionCredits[key]=(optionCredits[key]||0)+amt;optionLots[key]??={symbol:`${sym} ${optionType(t.symbol,t.desc)}`,root:sym,type:optionType(t.symbol,t.desc),contracts:0,credit:0,date:t.date,key};optionLots[key].contracts+=qty;optionLots[key].credit+=amt;optionLots[key].date=t.date;return}
+    if(isOption(t)&&/BOUGHT CLOSING TRANSACTION/.test(a)){let credit=optionCredits[key]||0;out.push({date:t.date,symbol:sym,status:"closed",pnl:credit+amt,openCost:Math.abs(amt),closeValue:credit,setup:"Fidelity option closed"});delete optionCredits[key];delete optionLots[key];return}
+    if(isOption(t)&&/ASSIGNED AS OF/.test(a)){let credit=optionCredits[key]||0;addPremium(sym,credit);delete optionCredits[key];delete optionLots[key];return}
+    if(/YOU BOUGHT|BOUGHT|PURCHASED/.test(a)){let prem=/ASSIGNED PUTS/i.test(a)?takePremium(sym):0;addLot(sym,qty,Math.max(0,Math.abs(amt)-prem),t.date);return}
+    if(/YOU SOLD|SOLD|REDEMPTION|LIQUIDATION/.test(a)) closeStock(sym,qty,Math.abs(amt),t.date,t.action);
+  });
+
+  Object.entries(lots).forEach(([sym,arr])=>{
+    let qty=arr.reduce((s,l)=>s+l.qty,0),cost=arr.reduce((s,l)=>s+l.cost,0),last=arr.reduce((m,l)=>l.date>m?l.date:m,"");
+    if(qty>.000001)out.push({date:last,symbol:sym,status:"open",pnl:0,shares:+qty.toFixed(4),avgCost:+(cost/qty).toFixed(4),mark:null,timestamp:stamp(last),setup:"Fidelity open position"});
+  });
+  Object.values(optionLots).forEach(o=>{
+    if(o.contracts>.000001&&o.credit>0)out.push({date:o.date,symbol:o.symbol,status:"open",pnl:0,shares:+(o.contracts*100).toFixed(4),avgCost:+(o.credit/(o.contracts*100)).toFixed(4),mark:null,timestamp:stamp(o.date),side:"short_option",setup:`Open short ${o.type}`,notes:o.key});
+  });
+  draft=out.map((t,i)=>({id:Date.now()+i,...t}));
+  showImportPreview();
+}
+
+function showImportPreview(){
+  let closed=draft.filter(isClosed),open=draft.filter(isOpen);
+  $("importSummary").innerHTML=`<span class="pill">${closed.length} closed rows</span><span class="pill">${open.length} open positions</span><span class="pill">Realized ${money(closed.reduce((s,t)=>s+t.pnl,0))}</span>`;
+  $("importRows").innerHTML=`<table><thead><tr><th>Symbol</th><th>Status</th><th>Date</th><th>PNL</th><th>Shares</th><th>Avg Cost</th></tr></thead><tbody>${draft.map(t=>`<tr><td><strong>${esc(t.symbol)}</strong></td><td>${t.status}</td><td>${t.date}</td><td class="${Number(t.pnl)>=0?"positive":"negative"}">${money(t.pnl||0)}</td><td>${t.shares??""}</td><td>${t.avgCost?money(t.avgCost):""}</td></tr>`).join("")}</tbody></table>`;
+  $("importModal").classList.add("show");
+}
+
+$("csvInput").onchange=e=>{
+  let f=e.target.files[0]; if(!f)return;
+  setText("importStatus","Reading CSV");
+  let r=new FileReader();
+  r.onload=()=>{
+    let rows=parseCSV(r.result),hi=rows.findIndex(row=>row.map(norm).includes("rundate")&&row.map(norm).includes("amount"));
+    if(hi>=0){fidelityImport(rows,hi);setText("importStatus","Preview ready")}
+    else {setText("importStatus","Header not found"); draft=[];}
+  };
+  r.readAsText(f); e.target.value="";
+};
+$("confirmImport").onclick=()=>{trades=draft.map((t,i)=>({id:t.id||Date.now()+i,...t}));save();$("importModal").classList.remove("show");setText("importStatus","Imported");render()};
+$("cancelImport").onclick=()=>$("importModal").classList.remove("show");
+
+function positions(){return Object.values(trades.filter(isOpen).reduce((a,t)=>{let s=t.symbol;if(!a[s])a[s]={symbol:s,shares:0,cost:0,mark:t.mark,timestamp:t.timestamp,side:t.side||"long"};a[s].shares+=Number(t.shares||0);a[s].cost+=Number(t.shares||0)*Number(t.avgCost||0);if(t.side)a[s].side=t.side;if(Number.isFinite(Number(t.mark)))a[s].mark=Number(t.mark);return a},{}))}
+function posPnl(p){let avg=p.shares?round2(p.cost/p.shares):0,mark=round2(p.mark);return Number.isFinite(Number(p.mark))?(p.side==="short_option"?avg-mark:mark-avg)*p.shares:0}
+function yearTrades(){return trades.filter(t=>new Date(t.date+"T12:00:00").getFullYear()===year)}
+function openPositionsPnl(){return positions().reduce((s,p)=>s+posPnl(p),0)}
+function renderPortfolioPlan(openPnl=openPositionsPnl()){
+  const balance=Number(portfolioPlan.balance)||0,goal=Number(portfolioPlan.goal)||0,deposits=Number(portfolioPlan.deposits)||0,projected=balance+deposits+openPnl,delta=goal-projected;
+  if($("balanceInput")&&$("balanceInput").value!==portfolioPlan.balance)$("balanceInput").value=portfolioPlan.balance;
+  if($("goalInput")&&$("goalInput").value!==portfolioPlan.goal)$("goalInput").value=portfolioPlan.goal;
+  if($("depositInput")&&$("depositInput").value!==portfolioPlan.deposits)$("depositInput").value=portfolioPlan.deposits;
+  setText("planCurrent",money(balance));setText("planProjected",money(projected));setText("planDelta",delta<=0?`Goal met +${money(Math.abs(delta))}`:money(delta));
+  $("planProjected")&&($("planProjected").className=projected>=balance?"positive":"negative");
+  $("planDelta")&&($("planDelta").className=delta<=0?"positive":"warning");
+}
+
+function render(){
+  let yt=yearTrades(),closed=yt.filter(isClosed),pos=positions(),real=closed.reduce((s,t)=>s+t.pnl,0);
+  $("yearTitle").textContent=year;$("yearPnl").textContent=money(real);setText("realized",money(real));setText("closedCount",`${closed.length} closed trades`);
+  $("plannerTitlePnl").textContent=money(real);$("plannerTitlePnl").className=`planner-title-pnl ${real>=0?"positive":"negative"}`;
+  const openPnl=pos.reduce((s,p)=>s+posPnl(p),0);
+  $("plannerOpenPnl").textContent=money(openPnl);$("plannerOpenPnl").className=`planner-title-pnl ${openPnl>=0?"positive":"negative"}`;
+  renderPortfolioPlan(openPnl);
+  $("activeDaysBtn").textContent=activeDaysOnly?"Show all days":"Active days only";$("activeDaysBtn").classList.toggle("active",activeDaysOnly);
+  setText("openCount",pos.length);renderPlanner();renderPositions();renderTrades();
+}
+function renderPlanner(){
+  let grid=$("plannerGrid"),months=[...Array(12)].map((_,i)=>new Date(year,i,1).toLocaleDateString(undefined,{month:"long"}));
+  grid.classList.toggle("compact",activeDaysOnly);
+  if(activeDaysOnly){
+    grid.innerHTML=months.map((m,i)=>{
+      const monthClosed=trades.filter(t=>{const d=new Date(t.date+"T12:00:00");return d.getFullYear()===year&&d.getMonth()===i&&isClosed(t)});
+      const monthlyPnl=monthClosed.reduce((s,t)=>s+Number(t.pnl||0),0);
+      const days=[...new Set(monthClosed.map(t=>t.date))].sort();
+      const dayCells=days.map(key=>{
+        let dateObj=new Date(key+"T12:00:00"),rows=trades.filter(t=>t.date===key&&isClosed(t)),net=rows.reduce((s,t)=>s+t.pnl,0),tick=[...new Set(rows.map(t=>t.symbol))].slice(0,2).join(", ");
+        return `<div class="cell ${net>=0?"has-profit":"has-loss"}" onclick="openDay('${key}')"><div class="date">${dateObj.getDate()}</div><div class="dow">${dateObj.toLocaleDateString(undefined,{weekday:"short"}).slice(0,1)}</div><div class="cell-body"><div class="pnl ${net>=0?"positive":"negative"}">${money(net)}</div><div class="ticker">${tick}</div></div></div>`;
+      }).join("");
+      return `<div class="compact-month"><div class="month"><div class="month-pnl ${monthlyPnl>=0?"positive":"negative"}">${money(monthlyPnl)}</div><div class="month-name">${m}</div></div>${dayCells}</div>`;
+    }).join("");
+    return;
+  }
+  grid.innerHTML=months.map((m,i)=>{
+    const monthlyPnl=trades.filter(t=>{const d=new Date(t.date+"T12:00:00");return d.getFullYear()===year&&d.getMonth()===i&&isClosed(t)}).reduce((s,t)=>s+Number(t.pnl||0),0);
+    return `<div class="month"><div class="month-pnl ${monthlyPnl>=0?"positive":"negative"}">${money(monthlyPnl)}</div><div class="month-name">${m}</div></div>`;
+  }).join("");
+  for(let d=1;d<=31;d++)for(let m=0;m<12;m++){let dateObj=new Date(year,m,d),valid=dateObj.getMonth()===m,key=valid?iso(dateObj):"",rows=trades.filter(t=>t.date===key&&isClosed(t)),net=rows.reduce((s,t)=>s+t.pnl,0),tick=[...new Set(rows.map(t=>t.symbol))].slice(0,2).join(", ");grid.innerHTML+=`<div class="cell ${valid?"":"invalid"} ${rows.length?net>=0?"has-profit":"has-loss":""}" ${valid?`onclick="openDay('${key}')"`:""}><div class="date">${valid?d:""}</div><div class="dow">${valid?dateObj.toLocaleDateString(undefined,{weekday:"short"}).slice(0,1):""}</div>${rows.length?`<div class="cell-body"><div class="pnl ${net>=0?"positive":"negative"}">${money(net)}</div><div class="ticker">${tick}</div></div>`:""}</div>`}
+}
+window.openDay=key=>{let rows=trades.filter(t=>t.date===key&&isClosed(t)),open=rows.reduce((s,t)=>s+Number(t.openCost||0),0),close=rows.reduce((s,t)=>s+Number(t.closeValue||0),0),net=close-open;$("dayTitle").textContent=new Date(key+"T12:00:00").toDateString();$("dayOpen").textContent=money(open);$("dayClose").textContent=money(close);$("dayNet").textContent=money(net);$("dayNet").className=net>=0?"positive":"negative";$("dayRows").innerHTML=rows.length?`<table><thead><tr><th>Ticker</th><th>Open Cost</th><th>Close Value</th><th>Net</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${t.symbol}</td><td>${money(t.openCost||0)}</td><td>${money(t.closeValue||0)}</td><td class="${t.pnl>=0?"positive":"negative"}">${money(t.pnl)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">No closed trades.</div>`;$("dayModal").classList.add("show")};
+$("closeDay").onclick=()=>$("dayModal").classList.remove("show");
+
+window.openPriceEditor=symbol=>{
+  editingSymbol=symbol;
+  const p=positions().find(x=>x.symbol===symbol),avg=p&&p.shares?p.cost/p.shares:0;
+  $("priceTitle").textContent=`Edit ${symbol}`;
+  $("priceMeta").textContent=p?`${p.shares} ${p.side==="short_option"?"option shares controlled":"open shares"}`:"Update the open position values.";
+  $("avgCostInput").value=p?round2(avg).toFixed(2):"";
+  $("priceInput").value=p&&Number.isFinite(Number(p.mark))?Number(p.mark).toFixed(2):"";
+  $("priceModal").classList.add("show");
+  setTimeout(()=>$("avgCostInput").focus(),0);
+};
+$("cancelPrice").onclick=()=>$("priceModal").classList.remove("show");
+$("savePrice").onclick=()=>{
+  const avg=Number($("avgCostInput").value),price=Number($("priceInput").value);
+  if(!editingSymbol||!Number.isFinite(avg)||avg<0){$("priceMeta").textContent="Enter a valid average cost.";return}
+  if(!Number.isFinite(price)||price<0){$("priceMeta").textContent="Enter a valid current price.";return}
+  trades.filter(t=>isOpen(t)&&t.symbol===editingSymbol).forEach(t=>{t.avgCost=avg;t.mark=price;t.timestamp=new Date().toISOString()});
+  save();$("priceModal").classList.remove("show");setText("priceStatus",`Position values updated for ${editingSymbol}`);render();
+};
+$("priceInput").onkeydown=e=>{if(e.key==="Enter")$("savePrice").click();if(e.key==="Escape")$("cancelPrice").click()};
+$("avgCostInput").onkeydown=e=>{if(e.key==="Enter")$("savePrice").click();if(e.key==="Escape")$("cancelPrice").click()};
+
+window.deleteTrade=(id,e)=>{
+  e&&e.stopPropagation();
+  const t=trades.find(x=>String(x.id)===String(id));
+  if(!t||!confirm(`Delete ${t.symbol} ${t.status} trade from ${t.date}?`))return;
+  trades=trades.filter(x=>String(x.id)!==String(id));
+  save();render();
+};
+window.deleteOpenPosition=(symbol,e)=>{
+  e&&e.stopPropagation();
+  const count=trades.filter(t=>isOpen(t)&&t.symbol===symbol).length;
+  if(!count||!confirm(`Delete ${count} open ${symbol} position ${count===1?"row":"rows"}?`))return;
+  trades=trades.filter(t=>!(isOpen(t)&&t.symbol===symbol));
+  save();render();
+};
+
+function renderPositions(){let pos=positions();$("positions").innerHTML=pos.length?`<table><thead><tr><th>Ticker</th><th>Shares</th><th>Avg Cost</th><th>Live</th><th>PNL</th><th></th></tr></thead><tbody>${pos.map(p=>{let avg=p.shares?round2(p.cost/p.shares):0,mark=round2(p.mark),hasMark=Number.isFinite(Number(p.mark)),pnl=posPnl(p),sym=jsStr(p.symbol);return`<tr class="click-row" onclick="openPriceEditor('${sym}')"><td><strong>${esc(p.symbol)}</strong></td><td>${p.shares}</td><td class="editable-cell" onclick="openPriceEditor('${sym}');event.stopPropagation()">${money(avg)}</td><td class="editable-cell" onclick="openPriceEditor('${sym}');event.stopPropagation()">${hasMark?money(mark):"—"}</td><td class="${pnl>0?"positive":pnl<0?"negative":"warning"}">${hasMark?money(pnl):"MARK NEEDED"}</td><td><button class="mini-edit" onclick="openPriceEditor('${sym}');event.stopPropagation()">Edit</button> <button class="mini-del" onclick="deleteOpenPosition('${sym}',event)">×</button></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">No open positions.</div>`}
+function tradeControls(){
+  const f=[["all","All"],["gain","Gains"],["loss","Loss"],["open","Open"]].map(([v,l])=>`<button class="tool-btn ${tradeFilter===v?"active":""}" data-filter="${v}">${l}</button>`).join("");
+  const s=[["date","Date"],["abc","ABC"],["net","Net"]].map(([v,l])=>`<button class="tool-btn ${tradeSort===v?"active":""}" data-sort="${v}">${l}</button>`).join("");
+  return `<div class="trade-tools">${f}${s}</div>`;
+}
+function wireTradeTools(root){
+  root.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{tradeFilter=b.dataset.filter;renderTrades();syncSideClones()});
+  root.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{tradeSort=b.dataset.sort;renderTrades();syncSideClones()});
+}
+function sortedTrades(){
+  let rows=yearTrades().slice();
+  rows=rows.filter(t=>tradeFilter==="all"||tradeFilter==="open"&&t.status==="open"||tradeFilter==="gain"&&t.status!=="open"&&Number(t.pnl)>0||tradeFilter==="loss"&&t.status!=="open"&&Number(t.pnl)<0);
+  rows.sort((a,b)=>{
+    if(tradeSort==="abc") return String(a.symbol).localeCompare(String(b.symbol))||b.date.localeCompare(a.date);
+    if(tradeSort==="net") return (Number(b.pnl||0)-Number(a.pnl||0))||b.date.localeCompare(a.date);
+    return b.date.localeCompare(a.date)||String(a.symbol).localeCompare(String(b.symbol));
+  });
+  return rows;
+}
+function renderTrades(){
+  let latest=sortedTrades().slice(0,100),html=tradeControls();
+  html+=latest.length?`<table><thead><tr><th>Ticker</th><th>Date</th><th>Net</th><th></th></tr></thead><tbody>${latest.map(t=>`<tr class="click-row" onclick="${t.status==="open"?`openPriceEditor('${jsStr(t.symbol)}')`:`openDay('${t.date}')`}"><td>${esc(t.symbol)}</td><td>${t.date}</td><td class="${t.status==="open"?"warning":t.pnl>=0?"positive":"negative"}">${t.status==="open"?"OPEN":money(t.pnl)}</td><td><button class="mini-del" onclick="deleteTrade('${jsStr(t.id)}',event)">×</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No matching trades.</div>`;
+  $("trades").innerHTML=html;wireTradeTools($("trades"));
+}
+
+function chartRows(mode=chartMode){
+  const closed=trades.filter(isClosed).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const buckets={};
+  closed.forEach(t=>{
+    const d=new Date(t.date+"T12:00:00");
+    const key=mode==="year"?String(d.getFullYear()):mode==="month"?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`:t.date;
+    const label=mode==="year"?key:mode==="month"?d.toLocaleDateString(undefined,{month:"short",year:"2-digit"}):d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+    if(!buckets[key]) buckets[key]={key,label,pnl:0,count:0};
+    buckets[key].pnl+=Number(t.pnl||0);buckets[key].count++;
+  });
+  let running=0;
+  return Object.values(buckets).sort((a,b)=>a.key.localeCompare(b.key)).map(r=>({...r,cum:running+=r.pnl}));
+}
+function drawLifetimeChart(){
+  const canvas=$("lifetimeCanvas"),ctx=canvas.getContext("2d"),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  canvas.width=Math.max(1,Math.floor(rect.width*dpr));canvas.height=Math.max(1,Math.floor(rect.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w=rect.width,h=rect.height,pad={l:62,r:18,t:18,b:50},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b,rows=chartRows(),total=rows.reduce((s,r)=>s+r.pnl,0);
+  const best=rows.reduce((m,r)=>!m||r.pnl>m.pnl?r:m,null),worst=rows.reduce((m,r)=>!m||r.pnl<m.pnl?r:m,null),closed=trades.filter(isClosed).length;
+  $("lifeTotal").textContent=money(total);$("lifeTotal").className=total>=0?"positive":"negative";$("lifeBest").textContent=best?money(best.pnl):"$0";$("lifeWorst").textContent=worst?money(worst.pnl):"$0";$("lifeCount").textContent=closed;
+  $("lifetimeSubtitle").textContent=chartMode==="year"?"Broken down by calendar year.":chartMode==="month"?"Broken down by calendar month.":"Broken down by active trading day.";
+  $("lifetimeNote").textContent=rows.length?`${rows.length} ${chartMode==="year"?"years":chartMode==="month"?"months":"active days"} shown. Bars are period PNL; line is cumulative PNL.`:"No closed trades to chart yet.";
+  ctx.clearRect(0,0,w,h);ctx.fillStyle="#101417";ctx.fillRect(0,0,w,h);
+  if(!rows.length){ctx.fillStyle="#8f9aa5";ctx.font="13px Inter, Arial";ctx.textAlign="center";ctx.fillText("No closed trades to chart yet.",w/2,h/2);return}
+  const vals=rows.flatMap(r=>[r.pnl,r.cum,0]),max=Math.max(...vals),min=Math.min(...vals),range=max-min||1,y=v=>pad.t+(max-v)/range*ch,x=i=>pad.l+(rows.length===1?cw/2:i*(cw/(rows.length-1)));
+  ctx.strokeStyle="#2b3036";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.l,y(0));ctx.lineTo(w-pad.r,y(0));ctx.stroke();
+  ctx.fillStyle="#8f9aa5";ctx.font="10px Inter, Arial";ctx.textAlign="right";[max,0,min].forEach(v=>ctx.fillText(money(v),pad.l-8,y(v)+3));
+  const barW=Math.max(3,Math.min(38,cw/rows.length*.62));
+  rows.forEach((r,i)=>{const bx=x(i)-barW/2,by=Math.min(y(0),y(r.pnl)),bh=Math.max(2,Math.abs(y(r.pnl)-y(0)));ctx.fillStyle=r.pnl>=0?"rgba(53,197,138,.74)":"rgba(255,104,104,.74)";ctx.fillRect(bx,by,barW,bh)});
+  ctx.strokeStyle="#f4c95d";ctx.lineWidth=2;ctx.beginPath();rows.forEach((r,i)=>{const px=x(i),py=y(r.cum);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();
+  rows.forEach((r,i)=>{const px=x(i),py=y(r.cum);ctx.fillStyle="#f4c95d";ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill()});
+  ctx.fillStyle="#aeb6bd";ctx.font="10px Inter, Arial";ctx.textAlign="center";
+  const step=Math.ceil(rows.length/Math.max(4,Math.floor(cw/70)));
+  rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1)ctx.fillText(r.label,x(i),h-20)});
+}
+function openLifetime(){ $("lifetimeModal").classList.add("show"); requestAnimationFrame(drawLifetimeChart); }
+
+async function fetchPrice(symbol){let res=await fetch(`/api/quote?symbol=${encodeURIComponent(symbol)}`),data=await res.json(),price=Number(data.price);if(!Number.isFinite(price))throw Error("No quote");return price}
+$("refresh").onclick=async()=>{let ok=0,fail=[];for(let t of trades.filter(isOpen)){try{t.mark=await fetchPrice(t.symbol);t.timestamp=new Date().toISOString();ok++}catch(e){fail.push(t.symbol)}}setText("lastRefresh",new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));setText("priceStatus",fail.length?`Updated ${ok}; failed ${[...new Set(fail)].join(", ")}`:`Updated ${ok}`);save();render()};
+$("prevYear").onclick=()=>{year--;render()};$("nextYear").onclick=()=>{year++;render()};$("activeDaysBtn").onclick=()=>{activeDaysOnly=!activeDaysOnly;render()};
+["balanceInput","goalInput","depositInput"].forEach((id,i)=>$(id).oninput=e=>{["balance","goal","deposits"].forEach((k,j)=>{if(i===j)portfolioPlan[k]=e.target.value});savePlan();renderPortfolioPlan()});
+$("lifetimeBtn").onclick=openLifetime;
+$("closeLifetime").onclick=()=>$("lifetimeModal").classList.remove("show");
+document.querySelectorAll("[data-chart-mode]").forEach(b=>b.onclick=()=>{chartMode=b.dataset.chartMode;document.querySelectorAll("[data-chart-mode]").forEach(x=>x.classList.toggle("active",x===b));drawLifetimeChart()});
+window.addEventListener("resize",()=>{$("lifetimeModal").classList.contains("show")&&drawLifetimeChart()});
+$("clearAll").onclick=()=>{const btn=$("clearAll");if(!clearAllPending){clearAllPending=true;btn.textContent="Confirm remove all";btn.classList.add("confirming");clearAllTimer=setTimeout(()=>{clearAllPending=false;btn.textContent="Remove all trades";btn.classList.remove("confirming")},5000);return}clearTimeout(clearAllTimer);clearAllPending=false;trades=[];draft=[];save();btn.textContent="Remove all trades";btn.classList.remove("confirming");setText("importStatus","All trades removed");render()};
+
+function renderMonths(){
+  const wrap=$("months");
+  if(!wrap) return;
+  wrap.innerHTML="";
+  for(let m=0;m<12;m++){
+    const rows=trades.filter(t=>{const d=new Date(t.date+"T12:00:00");return d.getFullYear()===year&&d.getMonth()===m});
+    const closed=rows.filter(isClosed);
+    const total=closed.reduce((s,t)=>s+Number(t.pnl||0),0);
+    const card=document.createElement("section");
+    card.className="month-card";
+    card.innerHTML=`<div class="month-head"><strong>${new Date(year,m,1).toLocaleDateString(undefined,{month:"long",year:"numeric"})}</strong><span class="summary">Monthly PNL <strong>${money(total)}</strong></span></div><div class="month-cal"><div class="weekdays">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>`<div class="weekday">${x}</div>`).join("")}</div><div class="month-grid"></div></div>`;
+    const grid=card.querySelector(".month-grid");
+    const start=new Date(year,m,1-new Date(year,m,1).getDay());
+    for(let i=0;i<42;i++){
+      const d=new Date(start); d.setDate(start.getDate()+i);
+      const key=iso(d);
+      const dayRows=trades.filter(t=>t.date===key);
+      const dayClosed=dayRows.filter(isClosed);
+      const net=dayClosed.reduce((s,t)=>s+Number(t.pnl||0),0);
+      const tick=[...new Set(dayClosed.map(t=>t.symbol))].slice(0,2).join(", ");
+      grid.innerHTML+=`<div class="month-day ${d.getMonth()!==m?"outside":""} ${dayClosed.length?net>=0?"profit":"loss":""}" onclick="openDay('${key}')"><div class="date">${d.getDate()}</div>${dayClosed.length?`<div class="month-day-body"><div class="pnl ${net>=0?"positive":"negative"}">${money(net)}</div><div class="ticker">${tick}</div></div>`:""}</div>`;
+    }
+    wrap.appendChild(card);
+  }
+}
+
+function syncSideClones(){
+  const p=$("positions"), ps=$("positionsStack"), t=$("trades"), ts=$("tradesStack");
+  if(p&&ps) ps.innerHTML=p.innerHTML;
+  if(t&&ts){ts.innerHTML=t.innerHTML;wireTradeTools(ts)}
+}
+
+function showPlanner(){
+  const planner=document.querySelector(".layout");
+  const stack=$("stackedView");
+  if(planner) planner.style.display="grid";
+  if(stack) stack.style.display="none";
+  $("plannerBtn")?.classList.add("active");
+  $("stackedBtn")?.classList.remove("active");
+}
+
+function showStacked(){
+  const planner=document.querySelector(".layout");
+  const stack=$("stackedView");
+  if(planner) planner.style.display="none";
+  if(stack) stack.style.display="grid";
+  renderMonths();
+  syncSideClones();
+  $("stackedBtn")?.classList.add("active");
+  $("plannerBtn")?.classList.remove("active");
+}
+
+$("plannerBtn") && ($("plannerBtn").onclick=showPlanner);
+$("stackedBtn") && ($("stackedBtn").onclick=showStacked);
+const originalRender=render;
+render=function(){originalRender();renderMonths();syncSideClones();};
+render();
+</script>
+</body>
+</html>
